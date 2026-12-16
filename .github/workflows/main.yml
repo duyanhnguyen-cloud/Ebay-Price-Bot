@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 * * * *'
   workflow_dispatch:
+    inputs:
+      test_card:
+        description: 'Nhập tên cầu thủ / thẻ cần test giá ngay (để trống nếu muốn chạy toàn bộ cards.txt)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -24,13 +29,18 @@ jobs:
         env:
           USD_TO_VND: "26000"
           LIMIT_SOLD: "10"
+          TEST_CARD: ${{ github.event.inputs.test_card }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python bot.py
+        run: |
+          if [ -n "$TEST_CARD" ]; then
+            echo "$TEST_CARD" > cards.txt
+          fi
+          python bot.py
       - name: Save updated prices to repository
         run: |
           git config --local user.email "bot@github.com"
           git config --local user.name "eBay Price Bot"
           git add latest_prices.json price_history.csv
-          git diff --quiet && git diff --staged --quiet || git commit -m "Update eBay prices hourly"
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update eBay prices"
           git push
